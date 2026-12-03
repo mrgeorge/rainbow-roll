@@ -7,11 +7,15 @@ import type { Score } from '../types'
 import { reduceToMelody } from './melody'
 import { estimateKey, estimateTempo, quantizeNotes, snapToKey, transposeToWhiteKey } from './quantize'
 import { buildScore } from './score'
-import { FRAMES_PER_SEC, decodeToMono, transcribe } from './transcribe'
+import { FRAMES_PER_SEC, SAMPLE_RATE, decodeToMono, transcribe } from './transcribe'
 
 let lastObjectUrl: string | null = null
 
-export async function fileToScore(file: File, onStatus: (msg: string) => void): Promise<Score> {
+export async function fileToScore(
+  file: File,
+  onStatus: (msg: string) => void,
+  onDecoded?: (durationSec: number) => void,
+): Promise<Score> {
   onStatus('Decoding audio…')
   let audio: Float32Array
   try {
@@ -19,6 +23,7 @@ export async function fileToScore(file: File, onStatus: (msg: string) => void): 
   } catch {
     throw new Error(`Couldn't read "${file.name}" as audio. Try an MP3, WAV, M4A or OGG file.`)
   }
+  onDecoded?.(audio.length / SAMPLE_RATE)
 
   onStatus('Loading the transcription model…')
   const { notes, onsetEnvelope } = await transcribe(audio, (f) =>

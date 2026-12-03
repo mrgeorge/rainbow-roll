@@ -6,6 +6,7 @@ import InputBar from './InputBar'
 import Score from './Score'
 import { Player, AudioTrack } from './playback'
 import { restem, type Stem } from './api'
+import { WEB_ONLY } from './config'
 
 type SoundSource = 'original' | 'synth'
 
@@ -274,7 +275,8 @@ export default function App() {
         {' · '}
         <a href="https://github.com/mrgeorge/rainbow-roll">Source on GitHub</a>
         {' · '}
-        Your audio is processed on your device and never sent anywhere.
+        Your audio is processed on your device and never sent anywhere
+        {WEB_ONLY ? '; we log file names and basic usage.' : '.'}
       </footer>
     </div>
   )

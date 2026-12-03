@@ -4,6 +4,7 @@ import type { Engine } from './api'
 import { transcribe, recordFixed, recordStart, recordStop } from './api'
 import { odeToJoy } from './examples/odeToJoy'
 import { WEB_ONLY } from './config'
+import { logUsage } from './telemetry'
 
 type Tab = 'title' | 'url' | 'file' | 'record'
 
@@ -47,11 +48,31 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
 
   // Transcribe a local file in this browser. The engine (and TensorFlow.js) loads on
   // first use so the page itself stays light.
+  // Logs the file's metadata and the outcome (never the audio or the notes).
   function transcribeFile(file: File) {
+    const started = performance.now()
+    let durationSec: number | undefined
+    const meta = { source: 'file', name: file.name, fileType: file.type, fileBytes: file.size } as const
     run(async () => {
-      onStatus('Loading the transcription engine…')
-      const { fileToScore } = await import('./engine/pipeline')
-      return fileToScore(file, onStatus)
+      try {
+        onStatus('Loading the transcription engine…')
+        const { fileToScore } = await import('./engine/pipeline')
+        const score = await fileToScore(file, onStatus, (d) => (durationSec = d))
+        logUsage({
+          ...meta,
+          durationSec,
+          ok: true,
+          notes: score.notes.length,
+          tempo: score.tempo,
+          key: score.key,
+          elapsedMs: performance.now() - started,
+        })
+        return score
+      } catch (e) {
+        const error = e instanceof Error ? e.message : String(e)
+        logUsage({ ...meta, durationSec, ok: false, error, elapsedMs: performance.now() - started })
+        throw e
+      }
     })
   }
 
@@ -170,7 +191,8 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
               Choose an audio file…
             </label>
             <p className="hint">
-              Transcribed right here in your browser: the file is never uploaded. Clear
+              Transcribed right here in your browser: the audio never leaves your device.
+              {WEB_ONLY && " We log the file's name, size and length to see what people try."} Clear
               recordings with one main melody (a solo instrument or singing) work best.
             </p>
           </div>
@@ -220,6 +242,7 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
             onClick={() => {
               onError('')
               onScore(odeToJoy)
+              logUsage({ source: 'example', name: odeToJoy.title, ok: true })
             }}
             disabled={busy}
           >

@@ -114,7 +114,25 @@ any static host with no server. The page is ~125 KB gzipped; the transcription e
 
 The hosted demo runs on Cloudflare Workers (`frontend/wrangler.jsonc`). Its security headers
 (`frontend/public/_headers`) keep the page from loading code or sending requests anywhere except its
-own site and Cloudflare Web Analytics' cookie-free visit counter. Audio is never sent anywhere.
+own site and Cloudflare Web Analytics' cookie-free visit counter. Audio and notes are never sent
+anywhere.
+
+The demo does log usage metadata so we can see what people try: for each transcription, the file's
+name, type, size and length, whether it worked (and the error if not), the note count, tempo and key,
+and how long it took. `frontend/src/telemetry.ts` sends it to `POST /api/event`, and
+`frontend/worker/` validates it and writes it to a Workers Analytics Engine dataset,
+`rainbow_roll_events`, which keeps three months of data. The local app logs nothing. To read the log
+(the API token needs the *Account Analytics: Read* permission):
+
+```bash
+curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analytics_engine/sql" \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  --data "SELECT timestamp, blob1 AS source, blob2 AS name, blob4 AS outcome, blob5 AS error,
+          double2 AS seconds, double3 AS notes FROM rainbow_roll_events
+          ORDER BY timestamp DESC LIMIT 50 FORMAT JSONEachRow"
+```
+
+Column order is defined in `frontend/worker/event.ts`.
 
 ## Layout
 
@@ -138,6 +156,8 @@ frontend/
     playback.ts   Tone.js scheduling + tempo
     App.tsx        layout, controls, legend, print
     engine/       in-browser pipeline: transcribe (basic-pitch JS), melody, quantize, score
+    telemetry.ts  hosted demo's usage log (metadata only)
+  worker/         hosted demo's Worker: POST /api/event → Analytics Engine
 ```
 
 ## Roadmap (out of scope for v1)

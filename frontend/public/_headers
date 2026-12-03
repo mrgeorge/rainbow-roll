@@ -1,7 +1,8 @@
 # Response headers for the hosted demo (Cloudflare static assets read this file).
 # The CSP lets the page load code only from its own origin, and send requests only to its
-# own origin plus Cloudflare Web Analytics (a cookie-free page-view beacon that Cloudflare
-# injects). The app never sends audio anywhere: transcription runs on the device.
+# own origin (the usage log at /api/event, metadata only) plus Cloudflare Web Analytics
+# (a cookie-free page-view beacon that Cloudflare injects). The app never sends audio or
+# notes anywhere: transcription runs on the device.
 # 'wasm-unsafe-eval' lets TF.js's Long.js compile its tiny built-in WebAssembly helper
 # (it falls back to JS without it, but logs a CSP error); it doesn't allow JS eval.
 /*
