@@ -274,7 +274,7 @@ export default function App() {
         {' · '}
         <a href="https://github.com/mrgeorge/rainbow-roll">Source on GitHub</a>
         {' · '}
-        Audio is processed on your device and never uploaded.
+        Your audio is processed on your device and never sent anywhere.
       </footer>
     </div>
   )

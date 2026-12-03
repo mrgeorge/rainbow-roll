@@ -112,6 +112,10 @@ This build shows only what runs in the browser (audio files and the examples), s
 any static host with no server. The page is ~125 KB gzipped; the transcription engine (TensorFlow.js,
 ~260 KB) and model (~440 KB) load on first use.
 
+The hosted demo runs on Cloudflare Workers (`frontend/wrangler.jsonc`). Its security headers
+(`frontend/public/_headers`) keep the page from loading code or sending requests anywhere except its
+own site and Cloudflare Web Analytics' cookie-free visit counter. Audio is never sent anywhere.
+
 ## Layout
 
 ```
