@@ -27,6 +27,7 @@ export default function App() {
   const [score, setScore] = useState<ScoreType | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [status, setStatus] = useState('')
   const [playing, setPlaying] = useState(false)
   const [playheadBeat, setPlayheadBeat] = useState(0)
   const [tempoScale, setTempoScale] = useState(1)
@@ -160,6 +161,7 @@ export default function App() {
         <InputBar
           onScore={loadFreshScore}
           onError={setError}
+          onStatus={setStatus}
           loading={loading}
           setLoading={setLoading}
         />
@@ -167,8 +169,8 @@ export default function App() {
 
       {loading && (
         <div className="status no-print">
-          Working… downloading / transcribing. This can take from a few seconds to a
-          couple of minutes.
+          {status ||
+            'Working… downloading / transcribing. This can take from a few seconds to a couple of minutes.'}
         </div>
       )}
       {error && <div className="status error no-print">{error}</div>}
@@ -183,7 +185,8 @@ export default function App() {
               </p>
             </div>
             <div className="controls no-print">
-              {score.audioUrl && (
+              {/* Re-stemming needs the backend's saved copy of the audio. */}
+              {score.audioUrl?.startsWith('/api/') && (
                 <label className="track-picker" title="Isolate an instrument (Demucs). First switch separates the song; then it's cached.">
                   Track
                   <select

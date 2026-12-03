@@ -384,3 +384,22 @@ button.recording {
     margin-bottom: 8px;
   }
 }
+
+/* Audio-file picker: a button-styled label wrapping a hidden file input. */
+.file-pick {
+  display: inline-block;
+  font-size: 14px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+}
+.file-pick input {
+  display: none;
+}
+.file-pick.disabled {
+  opacity: 0.5;
+  cursor: default;
+}

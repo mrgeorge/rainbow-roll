@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# basic-pitch model, copied from node_modules by vite.config.ts
+public/basic-pitch/

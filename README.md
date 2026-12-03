@@ -4,9 +4,12 @@ Turn a song into **color-coded beginner piano**: a rainbow piano roll where each
 colored block on a timeline, color by pitch (middle C = red), length by duration. v1 plays **one note
 at a time, both hands together**.
 
-Give it a **song title**, a **YouTube URL**, or **record whatever is playing through your sound card**
-(e.g. Spotify) — it extracts the lead melody and renders it as colored blocks you can play, slow down,
-and print.
+Give it a **song title**, a **YouTube URL**, an **audio file**, or **record whatever is playing through
+your sound card** (e.g. Spotify) — it extracts the lead melody and renders it as colored blocks you can
+play, slow down, and print.
+
+Audio files are transcribed **entirely in your browser** (the same basic-pitch model, via TensorFlow.js),
+so there's also a [web-only build](#web-only-build) that needs no backend and never uploads anything.
 
 | Note | C | D | E | F | G | A | B |
 |------|---|---|---|---|---|---|---|
@@ -16,12 +19,19 @@ and print.
 
 ```
 input ─┬─ song title / YouTube / Spotify URL ── yt-dlp ──┐
-       └─ record sound card (AudioTee tap) ──────────────┤
+       └─ record sound card (AudioTee tap) ──────────────┤   Python backend
                                                           ▼
    [optional Demucs vocal isolation] → basic-pitch transcribe →
    reduce to monophonic melody → quantize to a beat grid →
    pitch-class → color → Score JSON → SVG blocks + Tone.js playback
+                                                          ▲
+   audio file ── decode + basic-pitch (TensorFlow.js) ────┘   in the browser
 ```
+
+The browser engine (`frontend/src/engine/`) is a TypeScript port of the backend's melody, quantize
+and score steps; a parity test feeds both the same transcription and checks they produce the same
+score. Tempo and key are estimated differently: the backend analyses the audio with librosa, while
+the browser works from the model's own onset and note output.
 
 Recording captures your Mac's system audio output directly (what you'd hear through your speakers), not a
 microphone, so it's clean even in a noisy room. Audio stays on your machine.
@@ -65,12 +75,14 @@ cd frontend && npm run dev
 ## Using it
 
 - **Song title / YouTube** — type a title or paste a link, hit Generate. No setup, faster than realtime.
+- **Audio file** — pick an MP3/WAV/M4A/OGG; it's transcribed in the browser (a 3-minute song takes a few
+  seconds once the ~0.7 MB engine and model have loaded). Nothing is uploaded.
 - **Record what's playing** — start the song in Spotify, then either click **Record (manual)** … **Stop**,
   or set a number of seconds and click **Record N s**. Works for any app's audio.
 - **Track picker (Demucs)** — generation always starts on the **Full mix** (fast). In the results view, a
   **Track** dropdown re-renders the score from an isolated source — *Vocals* (usually the tune you'd hum),
-  *Bass*, *Guitar*, *Piano*, or *Other* — using the 6-stem Demucs model (`htdemucs_6s`). The first switch separates the song (slow — ~1 min, plus a one-time ~53 MB
-  model download); it's then **content-cached**, so switching to other tracks is fast. Vocals/bass separate
+  *Bass*, *Guitar*, *Piano*, or *Other* — using the 6-stem Demucs model (`htdemucs_6s`). The first
+  switch separates the song (slow — ~1 min, plus a one-time ~53 MB model download); it's then **content-cached**, so switching to other tracks is fast. Vocals/bass separate
   cleanest; guitar/piano are more hit-or-miss. (The Ode to Joy example is synth-only, so it has no picker.)
 - Press **Play** to hear the synth melody, drag **Tempo** to practice slowly, **Print / PDF** to save a
   sheet.
@@ -81,8 +93,24 @@ cd frontend && npm run dev
 ## Tests
 
 ```bash
-make test          # backend unit tests (no audio needed) + frontend typecheck, build and lint
+make test          # backend + frontend unit tests (no audio needed), Python↔TS parity, typecheck, build, lint
 ```
+
+If you change the melody/quantize logic on either side, regenerate the parity fixture:
+
+```bash
+cd backend && uv run python scripts/make_parity_fixture.py
+```
+
+## Web-only build
+
+```bash
+cd frontend && npm run build:web    # → frontend/dist/, plain static files
+```
+
+This build shows only what runs in the browser (audio files and the examples), so it can be hosted on
+any static host with no server. The page is ~125 KB gzipped; the transcription engine (TensorFlow.js,
+~260 KB) and model (~440 KB) load on first use.
 
 ## Layout
 
@@ -101,10 +129,11 @@ backend/
   vendor/audiotee Core Audio tap CLI (built from source)
 frontend/
   src/
-    InputBar.tsx  title | YouTube | record tabs
+    InputBar.tsx  title | YouTube | audio file | record tabs
     Score.tsx     SVG color-block renderer (two hand lanes + playhead)
     playback.ts   Tone.js scheduling + tempo
     App.tsx        layout, controls, legend, print
+    engine/       in-browser pipeline: transcribe (basic-pitch JS), melody, quantize, score
 ```
 
 ## Roadmap (out of scope for v1)
@@ -121,7 +150,8 @@ Rainbow Roll doesn't bundle any of these; `make setup` installs them from their 
 
 | Project | Used for | License |
 |---|---|---|
-| [basic-pitch](https://github.com/spotify/basic-pitch) | Audio → notes transcription | Apache-2.0 |
+| [basic-pitch](https://github.com/spotify/basic-pitch) | Audio → notes transcription (Python and JS) | Apache-2.0 |
+| [TensorFlow.js](https://github.com/tensorflow/tfjs) | Runs basic-pitch in the browser | Apache-2.0 |
 | [Demucs](https://github.com/facebookresearch/demucs) | Track picker (source separation) | MIT |
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Song title / YouTube input | Unlicense |
 | [AudioTee](https://github.com/makeusabrew/audiotee) | macOS system-audio recording | MIT |

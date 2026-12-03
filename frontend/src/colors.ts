@@ -1,5 +1,5 @@
-// Pitch-class color reference for the legend. Per-note colors come from the backend
-// (Note.color); this mirrors backend/app/colors.py for the on-screen legend only.
+// Pitch-class → color mapping. Mirrors backend/app/colors.py; used for the legend and
+// by the in-browser engine (backend scores arrive with Note.color already set).
 
 export const NATURAL_COLORS: { note: string; color: string }[] = [
   { note: 'C', color: '#E53935' }, // red
@@ -13,6 +13,24 @@ export const NATURAL_COLORS: { note: string; color: string }[] = [
 
 // Accidentals (black keys) render black; matches backend ACCIDENTAL_COLOR.
 export const ACCIDENTAL_COLOR = '#111111'
+
+export const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+
+/** Letter name (with sharp) for a MIDI note number, e.g. 60 -> 'C'. */
+export function noteName(midi: number): string {
+  return NOTE_NAMES[((midi % 12) + 12) % 12]
+}
+
+/** Scientific-pitch octave for a MIDI note number (middle C = C4 = 60). */
+export function octaveOf(midi: number): number {
+  return Math.floor(midi / 12) - 1
+}
+
+/** Hex color for a pitch class (0..11): naturals get their color, accidentals black. */
+export function colorForPitchClass(pitchClass: number): string {
+  const name = NOTE_NAMES[((pitchClass % 12) + 12) % 12]
+  return NATURAL_COLORS.find((c) => c.note === name)?.color ?? ACCIDENTAL_COLOR
+}
 
 // Yellow needs dark text for contrast; everything else gets white.
 export function textColorFor(bgHex: string): string {

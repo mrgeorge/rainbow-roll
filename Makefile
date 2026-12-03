@@ -2,7 +2,7 @@
 #
 #   make setup   install everything: system tools, Python + JS deps, AudioTee recorder
 #   make dev     run backend (:8000) + frontend (:5173)
-#   make test    backend tests + frontend typecheck, build and lint
+#   make test    backend + frontend tests, frontend typecheck, build and lint
 #
 # Re-running `make setup` is safe; it only installs what's missing.
 
@@ -56,4 +56,4 @@ dev:
 
 test:
 	cd backend && uv run pytest -q
-	cd frontend && npm run build && npm run lint
+	cd frontend && npm test && npm run build && npm run lint

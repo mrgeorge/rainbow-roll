@@ -3,18 +3,29 @@ import type { Score } from './types'
 import type { Engine } from './api'
 import { transcribe, recordFixed, recordStart, recordStop } from './api'
 import { odeToJoy } from './examples/odeToJoy'
+import { WEB_ONLY } from './config'
 
-type Tab = 'title' | 'url' | 'record'
+type Tab = 'title' | 'url' | 'file' | 'record'
+
+// Backend-only tabs are hidden in the web-only build.
+const TABS: { id: Tab; label: string; backend: boolean }[] = [
+  { id: 'title', label: 'Song title', backend: true },
+  { id: 'url', label: 'YouTube URL', backend: true },
+  { id: 'file', label: 'Audio file', backend: false },
+  { id: 'record', label: "Record what's playing", backend: true },
+]
+const visibleTabs = TABS.filter((t) => !(WEB_ONLY && t.backend))
 
 interface Props {
   onScore: (s: Score) => void
   onError: (msg: string) => void
+  onStatus: (msg: string) => void
   loading: boolean
   setLoading: (b: boolean) => void
 }
 
-export default function InputBar({ onScore, onError, loading, setLoading }: Props) {
-  const [tab, setTab] = useState<Tab>('title')
+export default function InputBar({ onScore, onError, onStatus, loading, setLoading }: Props) {
+  const [tab, setTab] = useState<Tab>(WEB_ONLY ? 'file' : 'title')
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [seconds, setSeconds] = useState(20)
@@ -30,7 +41,18 @@ export default function InputBar({ onScore, onError, loading, setLoading }: Prop
       onError(e instanceof Error ? e.message : String(e))
     } finally {
       setLoading(false)
+      onStatus('')
     }
+  }
+
+  // Transcribe a local file in this browser. The engine (and TensorFlow.js) loads on
+  // first use so the page itself stays light.
+  function transcribeFile(file: File) {
+    run(async () => {
+      onStatus('Loading the transcription engine…')
+      const { fileToScore } = await import('./engine/pipeline')
+      return fileToScore(file, onStatus)
+    })
   }
 
   async function startManual() {
@@ -54,18 +76,18 @@ export default function InputBar({ onScore, onError, loading, setLoading }: Prop
 
   return (
     <div className="inputbar">
-      <div className="tabs">
-        <button className={tab === 'title' ? 'active' : ''} onClick={() => setTab('title')}>
-          Song title
-        </button>
-        <button className={tab === 'url' ? 'active' : ''} onClick={() => setTab('url')}>
-          YouTube URL
-        </button>
-        <button className={tab === 'record' ? 'active' : ''} onClick={() => setTab('record')}>
-          Record what's playing
-        </button>
-      </div>
+      {visibleTabs.length > 1 && (
+        <div className="tabs">
+          {visibleTabs.map((t) => (
+            <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
+      {/* Engine choice applies to backend inputs; files always use in-browser basic-pitch. */}
+      {tab !== 'file' && (
       <div className="engine-row">
         <span className="engine-label">Engine:</span>
         <label className={engine === 'basic-pitch' ? 'active' : ''}>
@@ -89,6 +111,7 @@ export default function InputBar({ onScore, onError, loading, setLoading }: Prop
           MT3 <span className="engine-note">multi-track · slower, best on short clips</span>
         </label>
       </div>
+      )}
 
       <div className="tab-body">
         {tab === 'title' && (
@@ -129,6 +152,28 @@ export default function InputBar({ onScore, onError, loading, setLoading }: Prop
               Generate
             </button>
           </form>
+        )}
+
+        {tab === 'file' && (
+          <div className="file-pane">
+            <label className={`file-pick${busy ? ' disabled' : ''}`}>
+              <input
+                type="file"
+                accept="audio/*"
+                disabled={busy}
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  e.target.value = '' // allow picking the same file again
+                  if (file) transcribeFile(file)
+                }}
+              />
+              Choose an audio file…
+            </label>
+            <p className="hint">
+              Transcribed right here in your browser: the file is never uploaded. Clear
+              recordings with one main melody (a solo instrument or singing) work best.
+            </p>
+          </div>
         )}
 
         {tab === 'record' && (
