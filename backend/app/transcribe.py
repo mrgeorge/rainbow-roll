@@ -1,4 +1,4 @@
-"""Audio → raw note events via Spotify's basic-pitch (ONNX backend on macOS)."""
+"""Audio → raw note events via Spotify's basic-pitch (ONNX backend)."""
 
 from __future__ import annotations
 

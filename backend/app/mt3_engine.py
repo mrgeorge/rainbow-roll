@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import uuid
 
-# Pinned overlay for the worker (see project memory: yourmt3 needs transformers 4.41.2).
+# Pinned overlay for the worker (YourMT3 needs transformers 4.41.2).
 # Kept here, not in pyproject, so the conflicting stack never enters the main env.
 MT3_DEPS = [
     "mt3-infer[torch]",

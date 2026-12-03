@@ -2,6 +2,7 @@
 name = "rainbow-roll-backend"
 version = "0.1.0"
 description = "Rainbow Roll backend: audio -> color-coded beginner piano score"
+license = "MIT"
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "fastapi>=0.110",

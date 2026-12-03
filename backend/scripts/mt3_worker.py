@@ -17,7 +17,7 @@ import argparse
 def patch_t5block_kwarg() -> None:
     """Work around an mt3-infer 0.1.3 bug (mr_mt3 path): its bundled T5 fork calls stock
     T5Block with the plural kwarg `past_key_values=` (stock names it singular). Harmless
-    for yourmt3, which uses its own T5 fork. See app/mt3_post + project memory.
+    for yourmt3, which uses its own T5 fork.
     """
     import inspect
 

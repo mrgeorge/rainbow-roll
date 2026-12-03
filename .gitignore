@@ -18,5 +18,5 @@ backend/vendor/audiotee/
 # MT3 model checkpoints (downloaded on demand by scripts/try_mt3.py; ~700MB)
 backend/.mt3_checkpoints/
 
-# Conductor workspace scratch
+# Local scratch output (e.g. scripts/try_mt3.py A/B results)
 .context/

@@ -87,6 +87,7 @@ make test          # backend unit tests (no audio needed) + frontend typecheck, 
 ## Layout
 
 ```
+Makefile          setup / dev / test
 backend/
   app/
     capture.py    AudioTee system-audio recording (record_for / start+stop)
@@ -109,3 +110,25 @@ frontend/
 ## Roadmap (out of scope for v1)
 
 Separate left/right-hand parts and chords, manual note correction, async progress for long downloads.
+
+## License
+
+[MIT](LICENSE). The bundled example is Beethoven's "Ode to Joy" (public domain).
+
+### Third-party software
+
+Rainbow Roll doesn't bundle any of these; `make setup` installs them from their own sources.
+
+| Project | Used for | License |
+|---|---|---|
+| [basic-pitch](https://github.com/spotify/basic-pitch) | Audio → notes transcription | Apache-2.0 |
+| [Demucs](https://github.com/facebookresearch/demucs) | Track picker (source separation) | MIT |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Song title / YouTube input | Unlicense |
+| [AudioTee](https://github.com/makeusabrew/audiotee) | macOS system-audio recording | MIT |
+| [librosa](https://github.com/librosa/librosa) | Tempo and key estimation | ISC |
+| [FastAPI](https://github.com/fastapi/fastapi) | Backend API | MIT |
+| [React](https://github.com/facebook/react), [Tone.js](https://github.com/Tonejs/Tone.js) | UI and playback | MIT |
+| [mt3-infer](https://pypi.org/project/mt3-infer/), [YourMT3](https://github.com/mimbres/YourMT3) | Optional MT3 engine | MIT, GPL-3.0 |
+
+The optional MT3 engine downloads YourMT3 (GPL-3.0) on first use and runs it in a separate process;
+none of its code is included in this repository.
