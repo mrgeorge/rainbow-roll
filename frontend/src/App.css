@@ -165,6 +165,7 @@ button.recording {
 .examples {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }

@@ -177,7 +177,9 @@ Separate left/right-hand parts and chords, manual note correction, async progres
 
 ## License
 
-[MIT](LICENSE). The bundled example is Beethoven's "Ode to Joy" (public domain).
+[MIT](LICENSE). The bundled examples are public domain: "Twinkle, Twinkle, Little Star", Beethoven's "Ode to Joy", and
+the opening of Gilbert & Sullivan's "I am the very model of a modern Major-General" (notes from the
+[Gilbert and Sullivan Archive](https://gsarchive.net/pirates/web_op/pirates13.html)'s MIDI file).
 
 ### Third-party software
 

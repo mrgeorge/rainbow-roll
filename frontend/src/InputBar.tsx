@@ -2,12 +2,13 @@ import { useRef, useState } from 'react'
 import type { Score } from './types'
 import type { Engine } from './api'
 import { transcribe, recordFixed, recordStart, recordStop } from './api'
-import { odeToJoy } from './examples/odeToJoy'
+import { EXAMPLES } from './examples'
 import { WEB_ONLY } from './config'
 import { logUsage, type UsageEvent } from './telemetry'
 import { useRecorder } from './useRecorder'
 import { canCaptureMic, type Recording } from './engine/recorder'
 import RecordStatus from './RecordStatus'
+import { loadPipeline } from './engine/loadPipeline'
 import YouTubePane, { YOUTUBE_MAX_SEC } from './YouTubePane'
 
 type Tab = 'title' | 'url' | 'file' | 'youtube' | 'mic' | 'record'
@@ -69,7 +70,7 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
     run(async () => {
       try {
         onStatus('Loading the transcription engine…')
-        const { fileToScore } = await import('./engine/pipeline')
+        const { fileToScore } = await loadPipeline()
         const score = await fileToScore(file, onStatus, (d) => (durationSec = d))
         logUsage({
           ...meta,
@@ -109,6 +110,13 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
       recordingMeta.current = null
       throw e
     }
+    // Warm up the engine now, so a page left open across a deploy finds out before the
+    // user spends time recording rather than after.
+    loadPipeline().catch((e: unknown) => {
+      recorder.cancel()
+      recordingMeta.current = null
+      onError(e instanceof Error ? e.message : String(e))
+    })
   }
 
   async function startMic() {
@@ -221,7 +229,10 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
 
         {tab === 'file' && (
           <div className="file-pane">
-            <label className={`file-pick${busy ? ' disabled' : ''}`}>
+            <label
+              className={`file-pick${busy ? ' disabled' : ''}`}
+              onClick={() => void loadPipeline().catch(() => {})} // warm up while the picker is open
+            >
               <input
                 type="file"
                 accept="audio/*"
@@ -313,18 +324,21 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
 
         <div className="examples">
           <span className="examples-label">Examples:</span>
-          <button
-            type="button"
-            className="example-chip"
-            onClick={() => {
-              onError('')
-              onScore(odeToJoy)
-              logUsage({ source: 'example', name: odeToJoy.title, ok: true })
-            }}
-            disabled={busy}
-          >
-            Ode to Joy
-          </button>
+          {EXAMPLES.map(({ label, score }) => (
+            <button
+              key={score.id}
+              type="button"
+              className="example-chip"
+              onClick={() => {
+                onError('')
+                onScore(score)
+                logUsage({ source: 'example', name: score.title, ok: true })
+              }}
+              disabled={busy}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
       </div>

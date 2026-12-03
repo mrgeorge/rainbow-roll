@@ -31,6 +31,13 @@ export function useRecorder(onDone: (rec: Recording, kind: CaptureKind) => void)
     onDoneRef.current(recording, cur.kind)
   }
 
+  /** Stop and discard the recording (onDone isn't called). */
+  function cancel() {
+    recRef.current?.rec.cancel()
+    recRef.current = null
+    setState(IDLE)
+  }
+
   /** Call straight from a click handler. Throws a user-facing Error if it can't start. */
   async function start(kind: CaptureKind, maxSec: number) {
     if (recRef.current) return
@@ -52,5 +59,5 @@ export function useRecorder(onDone: (rec: Recording, kind: CaptureKind) => void)
     }
   }
 
-  return { state, start, stop }
+  return { state, start, stop, cancel }
 }
