@@ -1,0 +1,34 @@
+[project]
+name = "rainbow-roll-backend"
+version = "0.1.0"
+description = "Rainbow Roll backend: audio -> color-coded beginner piano score"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "yt-dlp>=2024.1",
+    "basic-pitch[onnx]>=0.4",
+    "librosa>=0.10",
+    "numpy>=1.26,<2.0",
+    "setuptools>=68",  # resampy (via basic-pitch) imports pkg_resources at runtime
+]
+
+[project.optional-dependencies]
+# Heavy: pulls in torch. Only needed for the stem picker (Demucs source separation).
+# torchcodec is required because torchaudio>=2.11 routes audio save/load through it.
+separate = ["demucs>=4.0", "torchcodec"]
+# MT3 engine (YourMT3). Only pretty_midi is needed in-process to parse the worker's MIDI;
+# the conflicting ML stack (transformers==4.41.2, pytorch-lightning, …) is installed
+# on-demand into an isolated `uv run --with` overlay by app/mt3_engine.py — never here.
+mt3 = ["pretty_midi"]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+
+[tool.uv]
+# Use the uv-managed CPython 3.11 for basic-pitch/onnxruntime wheel compatibility.
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
