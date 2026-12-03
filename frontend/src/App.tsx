@@ -268,6 +268,14 @@ export default function App() {
           </p>
         </div>
       )}
+
+      <footer className="app-footer no-print">
+        <a href="https://mattneligeorge.com/projects/rainbow-roll/">About Rainbow Roll</a>
+        {' · '}
+        <a href="https://github.com/mrgeorge/rainbow-roll">Source on GitHub</a>
+        {' · '}
+        Audio is processed on your device and never uploaded.
+      </footer>
     </div>
   )
 }

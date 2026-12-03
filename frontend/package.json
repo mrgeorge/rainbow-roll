@@ -10,7 +10,8 @@
     "build:web": "tsc -b && vite build --mode web",
     "test": "vitest run",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy:web": "npm run build:web && wrangler deploy"
   },
   "dependencies": {
     "@spotify/basic-pitch": "1.0.1",
@@ -27,6 +28,7 @@
     "oxlint": "^1.69.0",
     "typescript": "~6.0.2",
     "vite": "^8.1.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.165.0"
   }
 }

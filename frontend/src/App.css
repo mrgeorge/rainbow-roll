@@ -364,6 +364,17 @@ button.recording {
   margin-top: 14px;
 }
 
+.app-footer {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 40px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.app-footer a {
+  color: inherit;
+}
+
 /* Print: just the colored score + legend, fit to page. */
 @media print {
   .no-print {

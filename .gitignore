@@ -20,3 +20,6 @@ backend/.mt3_checkpoints/
 
 # Local scratch output (e.g. scripts/try_mt3.py A/B results)
 .context/
+
+# Cloudflare wrangler local state (includes connection/location metadata)
+.wrangler/

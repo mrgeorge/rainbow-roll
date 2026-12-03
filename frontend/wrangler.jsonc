@@ -1,0 +1,11 @@
+// Cloudflare deploy config for the hosted demo (rainbow-roll.mattneligeorge.com): serve the
+// web-only build (`npm run build:web` → dist/) as Worker static assets. No server code.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "rainbow-roll",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "rainbow-roll.mattneligeorge.com", "custom_domain": true }],
+  // Serve only on the custom domain, not also on a *.workers.dev address.
+  "workers_dev": false
+}

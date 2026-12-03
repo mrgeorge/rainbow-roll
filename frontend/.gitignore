@@ -25,3 +25,6 @@ dist-ssr
 
 # basic-pitch model, copied from node_modules by vite.config.ts
 public/basic-pitch/
+
+# wrangler local state
+.wrangler/
