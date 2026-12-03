@@ -1,5 +1,7 @@
 # Rainbow Roll
 
+[![Rainbow Roll showing "Ode to Joy" as a row of colored note blocks, with YouTube, audio file and microphone inputs above](docs/screenshot.png)](https://rainbow-roll.mattneligeorge.com)
+
 Turn a song into **color-coded beginner piano**: a rainbow piano roll where each note becomes a
 colored block on a timeline, color by pitch (middle C = red), length by duration. v1 plays **one note
 at a time, both hands together**.
