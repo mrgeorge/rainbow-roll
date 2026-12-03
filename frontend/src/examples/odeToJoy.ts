@@ -4,7 +4,7 @@ import { buildExample } from './buildExample'
 
 export const odeToJoy = buildExample({
   id: 'example-ode-to-joy',
-  title: 'Ode to Joy (example)',
+  title: 'Ode to Joy',
   tempo: 100,
   key: 'C major',
   bars: [

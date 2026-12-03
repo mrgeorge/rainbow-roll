@@ -6,21 +6,28 @@ import { EXAMPLES } from './examples'
 import { WEB_ONLY } from './config'
 import { logUsage, type UsageEvent } from './telemetry'
 import { useRecorder } from './useRecorder'
-import { canCaptureMic, type Recording } from './engine/recorder'
+import { canCaptureMic, canCaptureTab, type Recording } from './engine/recorder'
 import RecordStatus from './RecordStatus'
 import { loadPipeline } from './engine/loadPipeline'
 import YouTubePane, { YOUTUBE_MAX_SEC } from './YouTubePane'
+import SourceIcon, { type SourceIconName } from './SourceIcon'
 
 type Tab = 'title' | 'url' | 'file' | 'youtube' | 'mic' | 'record'
 
 // Backend tabs need the local Python server, so the web-only build hides them. The
 // embedded-YouTube tab is web-only: locally, "YouTube URL" downloads the audio instead.
-const TABS: { id: Tab; label: string; backend?: boolean; webOnly?: boolean }[] = [
+const TABS: {
+  id: Tab
+  label: string
+  icon?: SourceIconName
+  backend?: boolean
+  webOnly?: boolean
+}[] = [
   { id: 'title', label: 'Song title', backend: true },
-  { id: 'url', label: 'YouTube URL', backend: true },
-  { id: 'file', label: 'Audio file' },
-  { id: 'youtube', label: 'YouTube', webOnly: true },
-  { id: 'mic', label: 'Microphone' },
+  { id: 'url', label: 'YouTube URL', icon: 'youtube', backend: true },
+  { id: 'youtube', label: 'YouTube', icon: 'youtube', webOnly: true },
+  { id: 'file', label: 'Audio file', icon: 'file' },
+  { id: 'mic', label: 'Microphone', icon: 'mic' },
   { id: 'record', label: "Record what's playing", backend: true },
 ]
 const visibleTabs = TABS.filter((t) => (WEB_ONLY ? !t.backend : !t.webOnly))
@@ -40,7 +47,10 @@ interface Props {
 }
 
 export default function InputBar({ onScore, onError, onStatus, loading, setLoading }: Props) {
-  const [tab, setTab] = useState<Tab>(WEB_ONLY ? 'file' : 'title')
+  // Open on the first tab, except where YouTube can't be recorded (phones, Safari, Firefox).
+  const [tab, setTab] = useState<Tab>(() =>
+    !WEB_ONLY ? 'title' : canCaptureTab() ? 'youtube' : 'file',
+  )
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [seconds, setSeconds] = useState(20)
@@ -153,6 +163,7 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
         <div className="tabs">
           {visibleTabs.map((t) => (
             <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+              {t.icon && <SourceIcon name={t.icon} />}
               {t.label}
             </button>
           ))}
@@ -245,10 +256,6 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
               />
               Choose an audio file…
             </label>
-            <p className="hint">
-              Transcribed right here in your browser: the audio never leaves your device. Clear
-              recordings with one main melody (a solo instrument or singing) work best.
-            </p>
           </div>
         )}
 

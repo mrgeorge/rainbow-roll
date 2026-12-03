@@ -9,7 +9,7 @@ const e = (notes: string) => notes.split(' ').map((n) => `${n}:0.5`).join(' ') /
 
 export const majorGeneral = buildExample({
   id: 'example-major-general',
-  title: 'Modern Major-General (example)',
+  title: 'Modern Major-General',
   tempo: 132,
   key: 'C major',
   bars: [

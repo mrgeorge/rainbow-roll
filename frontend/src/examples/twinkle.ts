@@ -4,7 +4,7 @@ import { buildExample } from './buildExample'
 
 export const twinkle = buildExample({
   id: 'example-twinkle',
-  title: 'Twinkle, Twinkle, Little Star (example)',
+  title: 'Twinkle, Twinkle, Little Star',
   tempo: 100,
   key: 'C major',
   bars: [

@@ -6,6 +6,7 @@ import InputBar from './InputBar'
 import Score from './Score'
 import { Player, AudioTrack, setSynthMuted } from './playback'
 import { restem, type Stem } from './api'
+import { WEB_ONLY } from './config'
 
 type SoundSource = 'original' | 'synth'
 
@@ -161,7 +162,13 @@ export default function App() {
     <div className="app">
       <header className="app-header no-print">
         <h1>Rainbow Roll</h1>
-        <p className="tagline">Turn a song into color-coded beginner piano.</p>
+        <p className="tagline">Turn any song into color-coded beginner piano roll.</p>
+        <p className="intro">
+          {WEB_ONLY
+            ? 'Transcribed right here in your browser: the audio never leaves your device.'
+            : 'Transcribed right here on this computer: nothing is uploaded.'}{' '}
+          Clear recordings with one main melody (a solo instrument or singing) work best.
+        </p>
       </header>
 
       <div className="no-print">
@@ -288,8 +295,6 @@ export default function App() {
         <a href="https://mattneligeorge.com/projects/rainbow-roll/">About Rainbow Roll</a>
         {' · '}
         <a href="https://github.com/mrgeorge/rainbow-roll">Source on GitHub</a>
-        {' · '}
-        Your audio is processed on your device and never sent anywhere.
       </footer>
     </div>
   )
