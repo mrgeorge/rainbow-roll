@@ -517,3 +517,14 @@ button.recording {
   font-size: 14px;
   color: #b26a00;
 }
+
+/* Sound on/off: silence playback to play along while the playhead keeps moving. */
+.mute {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.mute.active {
+  background: #fff4e0;
+  border-color: #f0b75a;
+  color: #8a5300;
+}

@@ -1,26 +1,58 @@
 import * as Tone from 'tone'
 import type { Score } from './types'
 
+// Real piano samples (Salamander Grand Piano, see public/piano/README.txt), one every six
+// semitones; Tone.Sampler pitch-shifts the nearest one for the notes in between.
+const PIANO_NOTES = ['C2', 'F#2', 'C3', 'F#3', 'C4', 'F#4', 'C5', 'F#5', 'C6', 'F#6', 'C7']
+const PIANO_URLS = Object.fromEntries(PIANO_NOTES.map((n) => [n, `${n.replace('#', 's')}.mp3`]))
+
+type Instrument = Tone.Sampler | Tone.PolySynth
+
+/** Mute or unmute everything Tone.js plays (the playhead keeps moving). */
+export function setSynthMuted(muted: boolean) {
+  Tone.getDestination().mute = muted
+}
+
 // Schedules a Score on Tone.Transport and reports the playhead position (in beats)
 // via onTick. Tempo can be scaled for slow practice without changing the score.
 export class Player {
-  private synth: Tone.PolySynth | null = null
+  private synth: Instrument | null = null
+  private loading: Promise<Instrument> | null = null
   private raf = 0
   private score: Score | null = null
   private baseTempo = 120
   onTick: (beat: number) => void = () => {}
   onEnd: () => void = () => {}
 
-  // Lazily (re)create the synth. Needed because React StrictMode's mount/unmount
-  // double-invoke disposes it; we just rebuild on next play().
-  private ensureSynth(): Tone.PolySynth {
-    if (!this.synth) {
-      this.synth = new Tone.PolySynth(Tone.Synth, {
-        oscillator: { type: 'triangle' },
-        envelope: { attack: 0.02, decay: 0.1, sustain: 0.3, release: 0.3 },
-      }).toDestination()
+  // Lazily (re)create the instrument: the piano samples load on first play. Recreated
+  // after dispose because React StrictMode's mount/unmount double-invoke disposes it.
+  // Falls back to a soft synth if the samples can't load.
+  private ensureSynth(): Promise<Instrument> {
+    if (this.synth) return Promise.resolve(this.synth)
+    if (!this.loading) {
+      this.loading = new Promise<Instrument>((resolve) => {
+        const piano: Tone.Sampler = new Tone.Sampler({
+          urls: PIANO_URLS,
+          baseUrl: `${import.meta.env.BASE_URL}piano/`,
+          release: 0.8,
+          onload: () => resolve(piano),
+          onerror: () => {
+            piano.dispose()
+            resolve(
+              new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'triangle' },
+                envelope: { attack: 0.005, decay: 0.3, sustain: 0.2, release: 0.6 },
+              }).toDestination(),
+            )
+          },
+        }).toDestination()
+      }).then((inst) => {
+        this.synth = inst
+        this.loading = null
+        return inst
+      })
     }
-    return this.synth
+    return this.loading
   }
 
   load(score: Score) {
@@ -28,6 +60,7 @@ export class Player {
     this.score = score
     this.baseTempo = score.tempo || 120
     Tone.getTransport().bpm.value = this.baseTempo
+    void this.ensureSynth() // start fetching the piano now so Play starts promptly
   }
 
   setTempoScale(scale: number) {
@@ -50,7 +83,7 @@ export class Player {
   async play() {
     if (!this.score) return
     await Tone.start()
-    const synth = this.ensureSynth()
+    const synth = await this.ensureSynth()
     const t = Tone.getTransport()
 
     t.cancel()
@@ -111,6 +144,10 @@ export class AudioTrack {
   private secPerBeat = 0.5
   onTick: (beat: number) => void = () => {}
   onEnd: () => void = () => {}
+
+  setMuted(muted: boolean) {
+    this.el.muted = muted
+  }
 
   constructor() {
     this.el = new Audio()

@@ -4,7 +4,7 @@ import type { Score as ScoreType } from './types'
 import { NATURAL_COLORS, ACCIDENTAL_COLOR } from './colors'
 import InputBar from './InputBar'
 import Score from './Score'
-import { Player, AudioTrack } from './playback'
+import { Player, AudioTrack, setSynthMuted } from './playback'
 import { restem, type Stem } from './api'
 
 type SoundSource = 'original' | 'synth'
@@ -33,6 +33,8 @@ export default function App() {
   const [tempoScale, setTempoScale] = useState(1)
   const [soundSource, setSoundSource] = useState<SoundSource>('original')
   const [stem, setStem] = useState<Stem>('mix')
+  // Silence playback while the playhead keeps moving, to play along on your own piano.
+  const [muted, setMuted] = useState(false)
 
   const playerRef = useRef<Player | null>(null)
   if (!playerRef.current) playerRef.current = new Player()
@@ -76,6 +78,11 @@ export default function App() {
     player.setTempoScale(tempoScale)
     audio.setTempoScale(tempoScale)
   }, [tempoScale, player, audio])
+
+  useEffect(() => {
+    setSynthMuted(muted)
+    audio.setMuted(muted)
+  }, [muted, audio])
 
   function togglePlay() {
     if (playing) {
@@ -208,8 +215,16 @@ export default function App() {
               <span className="elapsed" title="Position in the song (min:sec)">
                 {fmtTime(elapsedSec)} <span className="elapsed-total">/ {fmtTime(totalSec)}</span>
               </span>
+              <button
+                className={muted ? 'mute active' : 'mute'}
+                onClick={() => setMuted((m) => !m)}
+                aria-pressed={muted}
+                title="Turn the sound off to play along yourself; the playhead keeps moving"
+              >
+                {muted ? '🔇 Sound off' : '🔊 Sound on'}
+              </button>
               {score.audioUrl && (
-                <div className="sound-toggle" title="Play the original recording or a clean synth of the notes">
+                <div className="sound-toggle" title="Play the original recording, or a piano playing just the notes">
                   <button
                     className={useOriginal ? 'active' : ''}
                     onClick={() => changeSource('original')}
@@ -220,7 +235,7 @@ export default function App() {
                     className={!useOriginal ? 'active' : ''}
                     onClick={() => changeSource('synth')}
                   >
-                    Synth
+                    Piano
                   </button>
                 </div>
               )}

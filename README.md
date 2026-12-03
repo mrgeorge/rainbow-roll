@@ -86,8 +86,9 @@ cd frontend && npm run dev
   **Track** dropdown re-renders the score from an isolated source — *Vocals* (usually the tune you'd hum),
   *Bass*, *Guitar*, *Piano*, or *Other* — using the 6-stem Demucs model (`htdemucs_6s`). The first
   switch separates the song (slow — ~1 min, plus a one-time ~53 MB model download); it's then **content-cached**, so switching to other tracks is fast. Vocals/bass separate
-  cleanest; guitar/piano are more hit-or-miss. (The Ode to Joy example is synth-only, so it has no picker.)
-- Press **Play** to hear the synth melody, drag **Tempo** to practice slowly, **Print / PDF** to save a
+  cleanest; guitar/piano are more hit-or-miss. (The Ode to Joy example has no recording, so it has no picker.)
+- Press **Play** to hear the melody on piano (or the original recording), **Sound on/off** to silence it
+  and play along while the playhead moves, drag **Tempo** to practice slowly, **Print / PDF** to save a
   sheet.
 
 > Transcription is automatic and imperfect on dense recordings (~70–80%). Success = a recognizable
@@ -196,3 +197,7 @@ Rainbow Roll doesn't bundle any of these; `make setup` installs them from their 
 
 The optional MT3 engine downloads YourMT3 (GPL-3.0) on first use and runs it in a separate process;
 none of its code is included in this repository.
+
+The piano sound uses samples from the [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3)
+by Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), trimmed and included in
+`frontend/public/piano/`.
