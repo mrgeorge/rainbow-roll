@@ -4,9 +4,11 @@ import { textColorFor } from './colors'
 
 const PX_PER_BEAT = 64
 const BEATS_PER_MEASURE = 4
-const LABEL_W = 92
+// One row of notes, the way beginner sheet music shows it: both hands play the same melody,
+// so there's no left/right split, and letters carry no octave number (height in the row
+// shows whether a note is higher or lower).
+const LABEL_W = 8 // left margin before beat 0
 const LANE_H = 150
-const LANE_GAP = 16
 const BLOCK_H = 34
 const PAD_TOP = 28 // room for measure numbers
 
@@ -26,13 +28,11 @@ function pitchY(midi: number, lo: number, hi: number, laneTop: number): number {
 }
 
 function Lane({
-  label,
   notes,
   lo,
   hi,
   laneTop,
 }: {
-  label: string
   notes: Note[]
   lo: number
   hi: number
@@ -40,16 +40,6 @@ function Lane({
 }) {
   return (
     <g>
-      <rect
-        x={0}
-        y={laneTop}
-        width={LABEL_W}
-        height={LANE_H}
-        className="lane-label-bg"
-      />
-      <text x={10} y={laneTop + LANE_H / 2} className="lane-label">
-        {label}
-      </text>
       {notes.map((n, i) => {
         const x = LABEL_W + n.startBeat * PX_PER_BEAT + 1
         const w = Math.max(n.durationBeats * PX_PER_BEAT - 2, 6)
@@ -73,9 +63,6 @@ function Lane({
               fill={textColorFor(n.color)}
             >
               {n.name}
-              <tspan className="note-octave" dy={0}>
-                {n.octave}
-              </tspan>
             </text>
           </g>
         )
@@ -103,9 +90,8 @@ export default function Score({ score, playheadBeat, onSeek, onScrubStart, onScr
   }, [score])
 
   const width = LABEL_W + totalBeats * PX_PER_BEAT
-  const rightTop = PAD_TOP
-  const leftTop = PAD_TOP + LANE_H + LANE_GAP
-  const height = leftTop + LANE_H + 12
+  const laneTop = PAD_TOP
+  const height = laneTop + LANE_H + 12
   const measures = totalBeats / BEATS_PER_MEASURE
 
   const barlines = []
@@ -113,9 +99,9 @@ export default function Score({ score, playheadBeat, onSeek, onScrubStart, onScr
     const x = LABEL_W + m * BEATS_PER_MEASURE * PX_PER_BEAT
     barlines.push(
       <g key={m}>
-        <line x1={x} y1={rightTop} x2={x} y2={leftTop + LANE_H} className="barline" />
+        <line x1={x} y1={laneTop} x2={x} y2={laneTop + LANE_H} className="barline" />
         {m < measures && (
-          <text x={x + 4} y={rightTop - 10} className="measure-num">
+          <text x={x + 4} y={laneTop - 10} className="measure-num">
             {m + 1}
           </text>
         )}
@@ -194,18 +180,15 @@ export default function Score({ score, playheadBeat, onSeek, onScrubStart, onScr
       onPointerCancel={endDrag}
     >
       <svg width={width} height={height} className="score-svg">
-        {/* lane backgrounds */}
-        <rect x={LABEL_W} y={rightTop} width={width - LABEL_W} height={LANE_H} className="lane-bg" />
-        <rect x={LABEL_W} y={leftTop} width={width - LABEL_W} height={LANE_H} className="lane-bg" />
+        <rect x={LABEL_W} y={laneTop} width={width - LABEL_W} height={LANE_H} className="lane-bg" />
         {barlines}
-        <Lane label="Right hand" notes={score.notes} lo={lo} hi={hi} laneTop={rightTop} />
-        <Lane label="Left hand" notes={score.notes} lo={lo} hi={hi} laneTop={leftTop} />
+        <Lane notes={score.notes} lo={lo} hi={hi} laneTop={laneTop} />
         {playheadBeat > 0 && (
           <line
             x1={playheadX}
-            y1={rightTop}
+            y1={laneTop}
             x2={playheadX}
-            y2={leftTop + LANE_H}
+            y2={laneTop + LANE_H}
             className="playhead"
           />
         )}

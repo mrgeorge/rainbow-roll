@@ -307,15 +307,6 @@ button.recording {
 .lane-bg {
   fill: #f7f7f9;
 }
-.lane-label-bg {
-  fill: #ffffff;
-}
-.lane-label {
-  font-size: 13px;
-  font-weight: 600;
-  fill: var(--muted);
-  dominant-baseline: middle;
-}
 .barline {
   stroke: #d8d8dc;
   stroke-width: 1;
@@ -329,10 +320,6 @@ button.recording {
   font-weight: 700;
   text-anchor: middle;
   dominant-baseline: central;
-}
-.note-octave {
-  font-size: 10px;
-  font-weight: 500;
 }
 .playhead {
   stroke: #111;
