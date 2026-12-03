@@ -18,7 +18,7 @@ describe('toDataPoint', () => {
     })
     expect(p).toEqual({
       indexes: ['file'],
-      blobs: ['file', 'Für Elise.mp3', 'audio/mpeg', 'ok', '', 'C major'],
+      blobs: ['file', 'Für Elise.mp3', 'audio/mpeg', 'ok', '', 'C major', ''],
       doubles: [1234, 61.5, 88, 72.4, 4200],
     })
     expect(p!.blobs).toHaveLength(BLOB_COLUMNS.length)
@@ -40,7 +40,7 @@ describe('toDataPoint', () => {
   })
 
   it('rejects anything that is not a known event', () => {
-    for (const bad of [null, 'hi', 42, {}, { source: 'youtube', ok: true }, { source: 'file' }]) {
+    for (const bad of [null, 'hi', 42, {}, { source: 'spotify', ok: true }, { source: 'file' }]) {
       expect(toDataPoint(bad)).toBeNull()
     }
   })

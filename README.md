@@ -4,12 +4,13 @@ Turn a song into **color-coded beginner piano**: a rainbow piano roll where each
 colored block on a timeline, color by pitch (middle C = red), length by duration. v1 plays **one note
 at a time, both hands together**.
 
-Give it a **song title**, a **YouTube URL**, an **audio file**, or **record whatever is playing through
-your sound card** (e.g. Spotify) — it extracts the lead melody and renders it as colored blocks you can
-play, slow down, and print.
+Give it a **song title**, a **YouTube URL**, an **audio file**, a **microphone recording**, or **record
+whatever is playing through your sound card** (e.g. Spotify) — it extracts the lead melody and renders it
+as colored blocks you can play, slow down, and print.
 
-Audio files are transcribed **entirely in your browser** (the same basic-pitch model, via TensorFlow.js),
-so there's also a [web-only build](#web-only-build) that needs no backend and never uploads anything.
+Audio files and microphone recordings are transcribed **entirely in your browser** (the same basic-pitch
+model, via TensorFlow.js), so there's also a [web-only build](#web-only-build) that needs no backend and
+never uploads any audio.
 
 | Note | C | D | E | F | G | A | B |
 |------|---|---|---|---|---|---|---|
@@ -25,7 +26,7 @@ input ─┬─ song title / YouTube / Spotify URL ── yt-dlp ──┐
    reduce to monophonic melody → quantize to a beat grid →
    pitch-class → color → Score JSON → SVG blocks + Tone.js playback
                                                           ▲
-   audio file ── decode + basic-pitch (TensorFlow.js) ────┘   in the browser
+   file / mic / YouTube ── decode + basic-pitch (TF.js) ──┘   in the browser
 ```
 
 The browser engine (`frontend/src/engine/`) is a TypeScript port of the backend's melody, quantize
@@ -77,6 +78,8 @@ cd frontend && npm run dev
 - **Song title / YouTube** — type a title or paste a link, hit Generate. No setup, faster than realtime.
 - **Audio file** — pick an MP3/WAV/M4A/OGG; it's transcribed in the browser (a 3-minute song takes a few
   seconds once the ~0.7 MB engine and model have loaded). Nothing is uploaded.
+- **Microphone** — record from your mic (hold it near a speaker, or play or hum the tune), up to 5
+  minutes; transcribed in the browser.
 - **Record what's playing** — start the song in Spotify, then either click **Record (manual)** … **Stop**,
   or set a number of seconds and click **Record N s**. Works for any app's audio.
 - **Track picker (Demucs)** — generation always starts on the **Full mix** (fast). In the results view, a
@@ -108,17 +111,22 @@ cd backend && uv run python scripts/make_parity_fixture.py
 cd frontend && npm run build:web    # → frontend/dist/, plain static files
 ```
 
-This build shows only what runs in the browser (audio files and the examples), so it can be hosted on
-any static host with no server. The page is ~125 KB gzipped; the transcription engine (TensorFlow.js,
+This build shows only what runs in the browser (audio files, the microphone and the examples), so it
+can be hosted on any static host with no server. It also adds a **YouTube** input in place of the
+backend's downloader: paste a link and the video plays in an embedded `youtube-nocookie.com` player
+while the page records this tab's audio (Chrome and Edge on desktop ask you to share the tab). No
+API key is needed; typing words instead of a link opens a YouTube search in a new tab. The Worker's
+`GET /api/youtube` looks up the video's title through YouTube's oEmbed endpoint. The page is ~125 KB gzipped; the transcription engine (TensorFlow.js,
 ~260 KB) and model (~440 KB) load on first use.
 
 The hosted demo runs on Cloudflare Workers (`frontend/wrangler.jsonc`). Its security headers
 (`frontend/public/_headers`) keep the page from loading code or sending requests anywhere except its
-own site and Cloudflare Web Analytics' cookie-free visit counter. Audio and notes are never sent
-anywhere.
+own site and Cloudflare Web Analytics' cookie-free visit counter; the only frames allowed are YouTube's
+no-cookie embeds. Audio and notes are never sent anywhere.
 
-The demo does log usage metadata so we can see what people try: for each transcription, the file's
-name, type, size and length, whether it worked (and the error if not), the note count, tempo and key,
+The demo does log usage metadata so we can see what people try: for each transcription, the input
+type (file, YouTube, microphone or example), its name (file name or video title, plus the video ID),
+type, size and length, whether it worked (and the error if not), the note count, tempo and key,
 and how long it took. `frontend/src/telemetry.ts` sends it to `POST /api/event`, and
 `frontend/worker/` validates it and writes it to a Workers Analytics Engine dataset,
 `rainbow_roll_events`, which keeps three months of data. The local app logs nothing. To read the log
@@ -127,8 +135,8 @@ and how long it took. `frontend/src/telemetry.ts` sends it to `POST /api/event`,
 ```bash
 curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analytics_engine/sql" \
   -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-  --data "SELECT timestamp, blob1 AS source, blob2 AS name, blob4 AS outcome, blob5 AS error,
-          double2 AS seconds, double3 AS notes FROM rainbow_roll_events
+  --data "SELECT timestamp, blob1 AS source, blob2 AS name, blob7 AS video, blob4 AS outcome,
+          blob5 AS error, double2 AS seconds, double3 AS notes FROM rainbow_roll_events
           ORDER BY timestamp DESC LIMIT 50 FORMAT JSONEachRow"
 ```
 
@@ -157,7 +165,9 @@ frontend/
     App.tsx        layout, controls, legend, print
     engine/       in-browser pipeline: transcribe (basic-pitch JS), melody, quantize, score
     telemetry.ts  hosted demo's usage log (metadata only)
-  worker/         hosted demo's Worker: POST /api/event → Analytics Engine
+    YouTubePane.tsx, youtube.ts   web build's YouTube input (embed + record this tab)
+    useRecorder.ts, engine/recorder.ts   tab / microphone recording → WAV
+  worker/         hosted demo's Worker: POST /api/event → Analytics Engine, GET /api/youtube → title
 ```
 
 ## Roadmap (out of scope for v1)

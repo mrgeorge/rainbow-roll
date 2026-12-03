@@ -1,7 +1,9 @@
 // Hosted demo Worker. Static files (the web-only build) are served by Cloudflare before
-// this runs; the Worker itself only handles POST /api/event, the usage log.
+// this runs; the Worker itself only handles POST /api/event (the usage log) and
+// GET /api/youtube (a video's title, for the YouTube input).
 
 import { MAX_BODY_BYTES, toDataPoint, type DataPoint } from './event'
+import { youtubeInfo } from './youtube'
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
@@ -12,7 +14,12 @@ const empty = (status: number, headers?: HeadersInit) => new Response(null, { st
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url)
+    const url = new URL(request.url)
+    const { pathname } = url
+    if (pathname === '/api/youtube') {
+      if (request.method !== 'GET') return empty(405, { Allow: 'GET' })
+      return youtubeInfo(url)
+    }
     if (pathname !== '/api/event') return env.ASSETS.fetch(request)
 
     if (request.method !== 'POST') return empty(405, { Allow: 'POST' })

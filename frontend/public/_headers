@@ -1,12 +1,13 @@
 # Response headers for the hosted demo (Cloudflare static assets read this file).
 # The CSP lets the page load code only from its own origin, and send requests only to its
 # own origin (the usage log at /api/event, metadata only) plus Cloudflare Web Analytics
-# (a cookie-free page-view beacon that Cloudflare injects). The app never sends audio or
-# notes anywhere: transcription runs on the device.
+# (a cookie-free page-view beacon that Cloudflare injects). The only frames allowed are
+# YouTube's no-cookie embeds, for the YouTube input. The app never sends audio or notes
+# anywhere: transcription runs on the device.
 # 'wasm-unsafe-eval' lets TF.js's Long.js compile its tiny built-in WebAssembly helper
 # (it falls back to JS without it, but logs a CSP error); it doesn't allow JS eval.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; frame-src https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://cloudflareinsights.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
 

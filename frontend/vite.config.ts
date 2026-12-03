@@ -35,7 +35,12 @@ export default defineConfig({
   },
   // The in-browser engine chunk is mostly TensorFlow.js (~260 KB gzipped); it's
   // lazy-loaded on first transcription, so its size doesn't affect page load.
-  build: { chunkSizeWarningLimit: 1200 },
+  build: {
+    chunkSizeWarningLimit: 1200,
+    // Never inline scripts (e.g. the recorder's AudioWorklet) as data: URLs; the hosted
+    // demo's CSP only runs scripts served from its own origin.
+    assetsInlineLimit: (file) => (file.endsWith('.js') ? false : undefined),
+  },
   server: {
     // Forward API calls to the FastAPI backend so the browser has no CORS fuss.
     proxy: {

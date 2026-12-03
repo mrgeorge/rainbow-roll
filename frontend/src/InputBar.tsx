@@ -1,21 +1,34 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Score } from './types'
 import type { Engine } from './api'
 import { transcribe, recordFixed, recordStart, recordStop } from './api'
 import { odeToJoy } from './examples/odeToJoy'
 import { WEB_ONLY } from './config'
-import { logUsage } from './telemetry'
+import { logUsage, type UsageEvent } from './telemetry'
+import { useRecorder } from './useRecorder'
+import { canCaptureMic, type Recording } from './engine/recorder'
+import RecordStatus from './RecordStatus'
+import YouTubePane, { YOUTUBE_MAX_SEC } from './YouTubePane'
 
-type Tab = 'title' | 'url' | 'file' | 'record'
+type Tab = 'title' | 'url' | 'file' | 'youtube' | 'mic' | 'record'
 
-// Backend-only tabs are hidden in the web-only build.
-const TABS: { id: Tab; label: string; backend: boolean }[] = [
+// Backend tabs need the local Python server, so the web-only build hides them. The
+// embedded-YouTube tab is web-only: locally, "YouTube URL" downloads the audio instead.
+const TABS: { id: Tab; label: string; backend?: boolean; webOnly?: boolean }[] = [
   { id: 'title', label: 'Song title', backend: true },
   { id: 'url', label: 'YouTube URL', backend: true },
-  { id: 'file', label: 'Audio file', backend: false },
+  { id: 'file', label: 'Audio file' },
+  { id: 'youtube', label: 'YouTube', webOnly: true },
+  { id: 'mic', label: 'Microphone' },
   { id: 'record', label: "Record what's playing", backend: true },
 ]
-const visibleTabs = TABS.filter((t) => !(WEB_ONLY && t.backend))
+const visibleTabs = TABS.filter((t) => (WEB_ONLY ? !t.backend : !t.webOnly))
+const isBackendTab = (t: Tab) => !!TABS.find((x) => x.id === t)?.backend
+
+const MIC_MAX_SEC = 300
+
+// What to log about the audio being transcribed (never the audio itself).
+type AudioMeta = Pick<UsageEvent, 'source' | 'name' | 'ref'>
 
 interface Props {
   onScore: (s: Score) => void
@@ -46,13 +59,13 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
     }
   }
 
-  // Transcribe a local file in this browser. The engine (and TensorFlow.js) loads on
-  // first use so the page itself stays light.
-  // Logs the file's metadata and the outcome (never the audio or the notes).
-  function transcribeFile(file: File) {
+  // Transcribe audio in this browser: a picked file or a recording. The engine (and
+  // TensorFlow.js) loads on first use so the page itself stays light.
+  // Logs the audio's metadata and the outcome (never the audio or the notes).
+  function transcribeFile(file: File, source: AudioMeta = { source: 'file', name: file.name }) {
     const started = performance.now()
     let durationSec: number | undefined
-    const meta = { source: 'file', name: file.name, fileType: file.type, fileBytes: file.size } as const
+    const meta = { ...source, fileType: file.type, fileBytes: file.size }
     run(async () => {
       try {
         onStatus('Loading the transcription engine…')
@@ -76,6 +89,37 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
     })
   }
 
+  // Recordings (YouTube tab audio or microphone) become a WAV "file" named after their source.
+  const recordingMeta = useRef<AudioMeta | null>(null)
+  const recorder = useRecorder((rec: Recording) => {
+    const meta = recordingMeta.current
+    recordingMeta.current = null
+    if (!meta || rec.durationSec < 0.5) {
+      onError('The recording was too short to transcribe.')
+      return
+    }
+    transcribeFile(new File([rec.wav], `${meta.name}.wav`, { type: 'audio/wav' }), meta)
+  })
+
+  async function startRecording(kind: 'tab' | 'mic', meta: AudioMeta, maxSec: number) {
+    recordingMeta.current = meta
+    try {
+      await recorder.start(kind, maxSec)
+    } catch (e) {
+      recordingMeta.current = null
+      throw e
+    }
+  }
+
+  async function startMic() {
+    onError('')
+    try {
+      await startRecording('mic', { source: 'mic', name: 'Microphone recording' }, MIC_MAX_SEC)
+    } catch (e) {
+      onError(e instanceof Error ? e.message : String(e))
+    }
+  }
+
   async function startManual() {
     onError('')
     try {
@@ -93,7 +137,7 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
     await run(() => recordStop(id, engine))
   }
 
-  const busy = loading || recordId !== null
+  const busy = loading || recordId !== null || recorder.state.kind !== null
 
   return (
     <div className="inputbar">
@@ -107,8 +151,8 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
         </div>
       )}
 
-      {/* Engine choice applies to backend inputs; files always use in-browser basic-pitch. */}
-      {tab !== 'file' && (
+      {/* Engine choice applies to backend inputs; in-browser inputs always use basic-pitch. */}
+      {isBackendTab(tab) && (
       <div className="engine-row">
         <span className="engine-label">Engine:</span>
         <label className={engine === 'basic-pitch' ? 'active' : ''}>
@@ -193,6 +237,40 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
             <p className="hint">
               Transcribed right here in your browser: the audio never leaves your device. Clear
               recordings with one main melody (a solo instrument or singing) work best.
+            </p>
+          </div>
+        )}
+
+        {tab === 'youtube' && (
+          <YouTubePane
+            busy={loading}
+            recorder={recorder.state}
+            onRecord={(meta) => startRecording('tab', { source: 'youtube', ...meta }, YOUTUBE_MAX_SEC)}
+            onStop={() => void recorder.stop()}
+            onError={onError}
+          />
+        )}
+
+        {tab === 'mic' && (
+          <div className="mic-pane">
+            {!canCaptureMic() ? (
+              <p className="hint">This browser can't record from a microphone.</p>
+            ) : recorder.state.kind === 'mic' ? (
+              <RecordStatus
+                elapsed={recorder.state.elapsed}
+                level={recorder.state.level}
+                maxSec={MIC_MAX_SEC}
+                silentHint="Not hearing anything. Is the right microphone selected?"
+                onStop={() => void recorder.stop()}
+              />
+            ) : (
+              <button className="record-btn" onClick={startMic} disabled={busy}>
+                ⏺ Record
+              </button>
+            )}
+            <p className="hint">
+              Hold your device near a speaker, or play or hum the tune yourself. The recording
+              stays on your device. Quiet rooms and one instrument at a time work best.
             </p>
           </div>
         )}
