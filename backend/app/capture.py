@@ -32,8 +32,8 @@ def audiotee_bin() -> str:
     path = os.path.abspath(path)
     if not os.path.exists(path):
         raise RuntimeError(
-            f"audiotee binary not found at {path}. Build it: "
-            "cd backend/vendor/audiotee && swift build -c release"
+            f"audiotee binary not found at {path}. "
+            "Run `make setup` from the repo root to build it."
         )
     return path
 

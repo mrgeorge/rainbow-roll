@@ -1,7 +1,8 @@
 # Rainbow Roll
 
 Turn a song into **color-coded beginner piano**: a rainbow piano roll where each note becomes a
-colored block on a timeline, color by pitch (middle C = red), length by duration. v1 plays **one note at a time, both hands together**.
+colored block on a timeline, color by pitch (middle C = red), length by duration. v1 plays **one note
+at a time, both hands together**.
 
 Give it a **song title**, a **YouTube URL**, or **record whatever is playing through your sound card**
 (e.g. Spotify) — it extracts the lead melody and renders it as colored blocks you can play, slow down,
@@ -25,34 +26,33 @@ input ─┬─ song title / YouTube / Spotify URL ── yt-dlp ──┐
 Recording captures your Mac's system audio output directly (what you'd hear through your speakers), not a
 microphone, so it's clean even in a noisy room. Audio stays on your machine.
 
-## Prerequisites
-
-- **macOS 14.2+** (for the Core Audio tap used by recording)
-- [`uv`](https://docs.astral.sh/uv/), Node 18+, and a Swift toolchain (Xcode Command Line Tools)
-- `ffmpeg`, `yt-dlp`, and `deno` on PATH: `brew install ffmpeg yt-dlp deno`
-  (`deno` runs yt-dlp's JS challenge solver — YouTube now requires it, otherwise the
-  title/YouTube path fails with "This video is not available")
-
 ## Setup
 
+You need **macOS 14.2+** (for system-audio recording), [Homebrew](https://brew.sh), and Xcode Command
+Line Tools (`xcode-select --install`). Then:
+
 ```bash
-# 1. Backend (Python 3.11 pinned via uv)
-cd backend
-uv sync                      # add --extra separate for the Demucs vocal-isolation toggle
-
-# 2. Build the AudioTee capture helper (system-audio recording)
-cd vendor/audiotee && swift build -c release && cd ../..
-
-# 3. Frontend
-cd ../frontend && npm install
+make setup
 ```
+
+That installs everything, skipping what you already have:
+
+- `uv`, Node, `ffmpeg` and `deno` via Homebrew (`deno` runs yt-dlp's YouTube challenge solver; without
+  it, downloads fail with "This video is not available")
+- the Python backend with all extras, including Demucs and PyTorch for the track picker (Python 3.11 is
+  managed by uv)
+- the frontend's npm packages
+- [AudioTee](https://github.com/makeusabrew/audiotee), the system-audio capture tool, built from source
+  at a pinned commit
+
+On Linux, recording is skipped; song-title and YouTube input still work.
 
 The **first** time you record, macOS asks your terminal for audio-recording permission — grant it.
 
 ## Run
 
 ```bash
-./dev.sh           # starts backend (:8000) + frontend (:5173)
+make dev           # starts backend (:8000) + frontend (:5173)
 ```
 
 Then open <http://localhost:5173>. Or run the two processes yourself:
@@ -69,8 +69,7 @@ cd frontend && npm run dev
   or set a number of seconds and click **Record N s**. Works for any app's audio.
 - **Track picker (Demucs)** — generation always starts on the **Full mix** (fast). In the results view, a
   **Track** dropdown re-renders the score from an isolated source — *Vocals* (usually the tune you'd hum),
-  *Bass*, *Guitar*, *Piano*, or *Other* — using the 6-stem Demucs model (`htdemucs_6s`; needs
-  `uv sync --extra separate`). The first switch separates the song (slow — ~1 min, plus a one-time ~53 MB
+  *Bass*, *Guitar*, *Piano*, or *Other* — using the 6-stem Demucs model (`htdemucs_6s`). The first switch separates the song (slow — ~1 min, plus a one-time ~53 MB
   model download); it's then **content-cached**, so switching to other tracks is fast. Vocals/bass separate
   cleanest; guitar/piano are more hit-or-miss. (The Ode to Joy example is synth-only, so it has no picker.)
 - Press **Play** to hear the synth melody, drag **Tempo** to practice slowly, **Print / PDF** to save a
@@ -82,7 +81,7 @@ cd frontend && npm run dev
 ## Tests
 
 ```bash
-cd backend && uv run pytest        # melody-reduction + quantization (no audio needed)
+make test          # backend unit tests (no audio needed) + frontend typecheck, build and lint
 ```
 
 ## Layout
