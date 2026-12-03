@@ -191,8 +191,7 @@ export default function InputBar({ onScore, onError, onStatus, loading, setLoadi
               Choose an audio file…
             </label>
             <p className="hint">
-              Transcribed right here in your browser: the audio never leaves your device.
-              {WEB_ONLY && " We log the file's name, size and length to see what people try."} Clear
+              Transcribed right here in your browser: the audio never leaves your device. Clear
               recordings with one main melody (a solo instrument or singing) work best.
             </p>
           </div>
