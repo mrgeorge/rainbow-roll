@@ -173,10 +173,6 @@ frontend/
   worker/         hosted demo's Worker: POST /api/event → Analytics Engine, GET /api/youtube → title
 ```
 
-## Roadmap (out of scope for v1)
-
-Separate left/right-hand parts and chords, manual note correction, async progress for long downloads.
-
 ## License
 
 [MIT](LICENSE). The bundled examples are public domain: "Twinkle, Twinkle, Little Star", Beethoven's "Ode to Joy", and
